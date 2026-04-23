@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generator Asesmen Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800&family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=swap');
+        
+        :root {
+            --primary: #2563eb;
+            --surface: rgba(255, 255, 255, 0.9);
+        }
+
+        .font-serif-formal { font-family: 'Tinos', serif; }
+        
+        body {
+            background: radial-gradient(at 0% 0%, #f8fafc 0%, #f1f5f9 100%);
+            background-attachment: fixed;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: #0f172a;
+        }
+
+        .glass-card {
+            background: var(--surface);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.03);
+            border-radius: 1.25rem;
+        }
+
+        .input-elegant {
+            background: white;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 0.75rem;
+            padding: 0.6rem 1rem;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .input-elegant:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+            outline: none;
+        }
+
+        .qty-input {
+            width: 60px;
+            text-align: center;
+            border-bottom: 2px solid #cbd5e1;
+            font-weight: 700;
+            color: var(--primary);
+            background: transparent;
+        }
+
+        #documentToPrint {
+            width: 215mm;
+            min-height: 330mm;
+            background: white;
+            margin: 0 auto;
+            padding: 10mm 10mm;
+            box-shadow: 0 0 40px rgba(0,0,0,0.1);
+            line-height: 1.5;
+            color: black;
+            font-size: 11pt;
+            position: relative;
+            box-sizing: border-box;
+        }
+
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+            font-size: 10.5pt;
+        }
+
+        .info-table td {
+            padding: 2px 0;
+            vertical-align: top;
+        }
+
+        /* Ukuran Gambar 3cm Tetap */
+        .ai-image-box {
+            width: 30mm;
+            height: 30mm;
+            border: 1px solid #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 3mm 0 5mm 0;
+            background: #fff;
+            page-break-inside: avoid;
+            overflow: hidden;
+        }
+
+        .ai-image-box img {
+            width: 30mm !important;
+            height: 30mm !important;
+            object-fit: contain;
+        }
+
+        .puisi-box {
+            border: 1px solid #000;
+            padding: 10px;
+            margin: 5mm 0;
+            font-style: italic;
+            background: #fff;
+            white-space: pre-line;
+            font-size: 10.5pt;
+            line-height: 1.4;
+            display: inline-block;
+            min-width: 60%;
+            page-break-inside: avoid;
+        }
+
+        .soal-wrapper {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 1rem;
+            text-align: justify;
+            page-break-inside: avoid;
+        }
+
+        .nomor-soal {
+            min-width: 20px;
+            text-align: left;
+            font-weight: bold;
+        }
+
+        .konten-soal {
+            flex: 1;
+        }
+
+        .pilihan-container {
+            margin-top: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .pilihan-item {
+            display: flex;
+            gap: 10px;
+        }
+
+        .pilihan-label {
+            min-width: 18px;
+        }
+
+        .btn-primary {
+            background: #1e293b;
+            color: white;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @media print {
+            .no-print { display: none !important; }
+            #documentToPrint { 
+                box-shadow: none; 
+                margin: 0; 
+                width: 100%;
+                padding: 10mm;
+            }
+        }
+    </style>
+</head>
+<body class="py-12 px-4 bg-slate-50">
+
+    <div class="max-w-6xl mx-auto space-y-8">
+        
+        <div class="text-center no-print space-y-4">
+            <h1 class="text-5xl font-black text-slate-900 tracking-tight">
+                Generator <span class="text-blue-600">Asesmen Pro</span>
+            </h1>
+            <p class="text-slate-500 font-medium">Buat naskah soal sesuai kebutuhan kurikulum secara otomatis.</p>
+        </div>
+
+        <!-- Bagian Identitas -->
+        <div class="glass-card p-8 no-print grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div class="space-y-2">
+                <label class="text-[11px] font-bold text-slate-500 uppercase">Nama Instansi</label>
+                <input type="text" id="schoolName" class="input-elegant w-full" placeholder="Contoh: SD Negeri 1 Merdeka">
+            </div>
+            <div class="space-y-2">
+                <label class="text-[11px] font-bold text-slate-500 uppercase">Mata Pelajaran & Kelas</label>
+                <div class="flex gap-2">
+                    <input type="text" id="subjectName" class="input-elegant w-2/3" placeholder="Bahasa Indonesia">
+                    <input type="text" id="className" class="input-elegant w-1/3 text-center" placeholder="IV">
+                </div>
+            </div>
+            <div class="space-y-2">
+                <label class="text-[11px] font-bold text-slate-500 uppercase">Topik Materi</label>
+                <input type="text" id="mainTopic" class="input-elegant w-full" placeholder="Contoh: Menyimak Cerita Rakyat">
+            </div>
+            <div class="space-y-2">
+                <label class="text-[11px] font-bold text-slate-500 uppercase">Fase</label>
+                <select id="phase" class="input-elegant w-full">
+                    <option value="A">Fase A (Kelas 1-2)</option>
+                    <option value="B" selected>Fase B (Kelas 3-4)</option>
+                    <option value="C">Fase C (Kelas 5-6)</option>
+                    <option value="D">Fase D (SMP)</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Tabel Konfigurasi -->
+        <div class="no-print glass-card overflow-hidden">
+            <div class="p-6 bg-white/50 border-b border-slate-100 flex justify-between items-center">
+                <h3 class="font-bold text-slate-800 text-lg">Pengaturan Jumlah & Stimulus</h3>
+            </div>
+            <div class="p-6 overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100">
+                            <th class="pb-4">Jenis Soal</th>
+                            <th class="pb-4 text-center">Total Soal</th>
+                            <th class="pb-4 text-center">Soal Bergambar (3cm)</th>
+                            <th class="pb-4 text-center">Soal Berpuisi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-50">
+                        <tr>
+                            <td class="py-4 font-semibold text-blue-700">I. Pilihan Ganda (PG)</td>
+                            <td class="py-4 text-center"><input type="number" id="pg_qty" class="qty-input" value="5" min="0"></td>
+                            <td class="py-4 text-center"><input type="number" id="pg_img_qty" class="qty-input" value="1" min="0"></td>
+                            <td class="py-4 text-center"><input type="number" id="pg_poem_qty" class="qty-input" value="1" min="0"></td>
+                        </tr>
+                        <tr>
+                            <td class="py-4 font-semibold text-amber-700">II. Isian Singkat</td>
+                            <td class="py-4 text-center"><input type="number" id="is_qty" class="qty-input" value="3" min="0"></td>
+                            <td class="py-4 text-center"><input type="number" id="is_img_qty" class="qty-input" value="0" min="0"></td>
+                            <td class="py-4 text-center"><input type="number" id="is_poem_qty" class="qty-input" value="0" min="0"></td>
+                        </tr>
+                        <tr>
+                            <td class="py-4 font-semibold text-rose-700">III. Uraian</td>
+                            <td class="py-4 text-center"><input type="number" id="ur_qty" class="qty-input" value="2" min="0"></td>
+                            <td class="py-4 text-center"><input type="number" id="ur_img_qty" class="qty-input" value="1" min="0"></td>
+                            <td class="py-4 text-center"><input type="number" id="ur_poem_qty" class="qty-input" value="0" min="0"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="no-print flex justify-center">
+            <button onclick="startProcess()" id="btnGenerate" class="btn-primary px-16 py-4 rounded-xl font-bold flex items-center gap-3 text-lg hover:scale-105 active:scale-95">
+                <span id="btnText">GENERATE NASKAH SEKARANG</span>
+                <div id="loading" class="hidden w-5 h-5 border-3 border-white/30 border-t-white rounded-full animate-spin"></div>
+            </button>
+        </div>
+
+        <!-- Hasil Preview -->
+        <div id="resultArea" class="hidden flex flex-col items-center space-y-8 pb-24">
+            <div class="no-print flex gap-4">
+                <button onclick="downloadPDF()" id="downloadBtn" class="bg-emerald-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-emerald-700 transition-all shadow-lg">
+                    SIMPAN PDF (F4)
+                </button>
+                <button onclick="window.print()" class="bg-slate-200 text-slate-800 px-8 py-3 rounded-xl font-bold">
+                    CETAK (CTRL+P)
+                </button>
+            </div>
+
+            <div id="documentToPrint" class="font-serif-formal text-black">
+                <!-- Header Dokumen -->
+                <div class="border-b-4 border-double border-black pb-1 mb-4 text-center">
+                    <h2 id="outSchool" class="text-[15pt] font-bold uppercase leading-tight"></h2>
+                    <p class="font-bold text-[11pt] uppercase leading-tight">ASESMEN SUMATIF LINGKUP MATERI</p>
+                    <p class="text-[10pt]">Tahun Pelajaran 2025/2026</p>
+                </div>
+
+                <table class="info-table">
+                    <tr>
+                        <td style="width: 20%;">Mata Pelajaran</td>
+                        <td style="width: 35%;">: <span id="outSubject" class="font-bold"></span></td>
+                        <td style="width: 15%;">Nama</td>
+                        <td style="width: 30%;">: ...........................</td>
+                    </tr>
+                    <tr>
+                        <td>Kelas / Fase</td>
+                        <td>: <span id="outClass" class="font-bold"></span> / <span id="outPhase" class="font-bold"></span></td>
+                        <td>Absen</td>
+                        <td>: ...........................</td>
+                    </tr>
+                    <tr>
+                        <td>Topik Utama</td>
+                        <td colspan="3">: <span id="outTopic" class="font-bold"></span></td>
+                    </tr>
+                </table>
+
+                <div class="border-b-2 border-black mb-4"></div>
+                <div id="generatedContent" class="space-y-4"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const apiKey = "";
+
+        async function generateAIImage(prompt) {
+            try {
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ instances: { prompt: prompt + ", educational black and white line art, clean drawing, white background" } })
+                });
+                const d = await res.json();
+                return `data:image/png;base64,${d.predictions[0].bytesBase64Encoded}`;
+            } catch(e) { return null; }
+        }
+
+        async function startProcess() {
+            const getV = (id) => Math.max(0, parseInt(document.getElementById(id).value) || 0);
+
+            const config = {
+                school: document.getElementById('schoolName').value || "Sekolah Dasar Negeri",
+                subject: document.getElementById('subjectName').value || "Mata Pelajaran",
+                class: document.getElementById('className').value || "-",
+                topic: document.getElementById('mainTopic').value || "Materi Umum",
+                phase: document.getElementById('phase').value,
+                pg: { qty: getV('pg_qty'), img: getV('pg_img_qty'), poem: getV('pg_poem_qty') },
+                is: { qty: getV('is_qty'), img: getV('is_img_qty'), poem: getV('is_poem_qty') },
+                ur: { qty: getV('ur_qty'), img: getV('ur_img_qty'), poem: getV('ur_poem_qty') }
+            };
+
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('btnText').innerText = "MENYUSUN SOAL...";
+
+            const prompt = `Buat naskah soal asesmen untuk instansi "${config.school}", Mapel "${config.subject}", Kelas ${config.class}, Topik "${config.topic}".
+            
+            Wajib hasilkan JSON dengan JUMLAH PERSIS:
+            1. soal_pg: ${config.pg.qty} soal (pilihan ganda 4 opsi).
+            2. soal_is: ${config.is.qty} soal (isian singkat).
+            3. soal_ur: ${config.ur.qty} soal (uraian).
+            
+            Instruksi Stimulus:
+            - Berikan teks puisi pada ${config.pg.poem} soal PG pertama, ${config.is.poem} soal isian pertama, dan ${config.ur.poem} soal uraian pertama.
+            - Berikan "img_prompt" deskriptif pada ${config.pg.img} soal PG pertama, ${config.is.img} soal isian pertama, dan ${config.ur.img} soal uraian pertama.
+            
+            Output JSON: { "soal_pg": [{"teks": "...", "pilihan": ["A", "B", "C", "D"], "puisi": null, "img_prompt": null}], "soal_is": [...], "soal_ur": [...] }`;
+
+            try {
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        contents: [{ parts: [{ text: prompt }] }], 
+                        generationConfig: { responseMimeType: "application/json" } 
+                    })
+                });
+                const d = await res.json();
+                const rawData = JSON.parse(d.candidates[0].content.parts[0].text);
+                renderResult(config, rawData);
+            } catch(e) {
+                alert("Gagal menghubungi AI. Periksa koneksi internet Anda.");
+            } finally {
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('btnText').innerText = "GENERATE NASKAH SEKARANG";
+            }
+        }
+
+        function renderResult(config, rawData) {
+            document.getElementById('outSchool').innerText = config.school;
+            document.getElementById('outSubject').innerText = config.subject;
+            document.getElementById('outClass').innerText = config.class;
+            document.getElementById('outPhase').innerText = config.phase;
+            document.getElementById('outTopic').innerText = config.topic;
+
+            const area = document.getElementById('generatedContent');
+            area.innerHTML = "";
+
+            const sections = [
+                { data: rawData.soal_pg || [], label: 'I. PILIHAN GANDA (PG)', tipe: 'PG', target: config.pg },
+                { data: rawData.soal_is || [], label: 'II. ISIAN SINGKAT', tipe: 'IS', target: config.is },
+                { data: rawData.soal_ur || [], label: 'III. URAIAN', tipe: 'UR', target: config.ur }
+            ];
+
+            let globalCounter = 1;
+            sections.forEach(sec => {
+                if (sec.target.qty === 0) return;
+                
+                const sectionHead = document.createElement('div');
+                sectionHead.innerHTML = `<h4 class="font-bold text-[11pt] mb-3 mt-6 border-b-2 border-black inline-block uppercase">${sec.label}</h4>`;
+                area.appendChild(sectionHead);
+
+                // Pastikan jumlah data sesuai target (slice jika lebih)
+                const items = sec.data.slice(0, sec.target.qty);
+
+                items.forEach((s, idx) => {
+                    const soalWrapper = document.createElement('div');
+                    soalWrapper.className = "soal-wrapper";
+                    
+                    let html = `<div class="nomor-soal">${globalCounter}.</div>
+                                <div class="konten-soal">`;
+                    
+                    // Render Puisi jika ada dan masih dalam kuota
+                    if (idx < sec.target.poem && s.puisi) {
+                        html += `<div class="puisi-box">${s.puisi}</div>`;
+                    }
+                    
+                    // Render Gambar jika ada dan masih dalam kuota
+                    if (idx < sec.target.img && s.img_prompt) {
+                        const imgId = `img-idx-${globalCounter}`;
+                        html += `<div class="ai-image-box" id="box-${imgId}"><span class="text-[8pt] text-gray-400">Loading...</span></div>`;
+                        (async () => {
+                            const b64 = await generateAIImage(s.img_prompt);
+                            const box = document.getElementById(`box-${imgId}`);
+                            if(b64 && box) box.innerHTML = `<img src="${b64}">`;
+                            else if(box) box.innerHTML = "<small>X</small>";
+                        })();
+                    }
+
+                    html += `<p class="leading-relaxed">${s.teks}</p>`;
+
+                    // Render Opsi PG
+                    if (sec.tipe === 'PG' && s.pilihan) {
+                        html += `<div class="pilihan-container">
+                            ${s.pilihan.map((p, pIdx) => `
+                                <div class="pilihan-item">
+                                    <span class="pilihan-label">${String.fromCharCode(65+pIdx)}.</span>
+                                    <span>${p}</span>
+                                </div>
+                            `).join('')}
+                        </div>`;
+                    } 
+                    // Render Garis Jawaban Isian
+                    else if (sec.tipe === 'IS') {
+                        html += `<div class="mt-2 border-b border-black w-1/2 h-4 opacity-40"></div>`;
+                    } 
+                    // Render Garis Jawaban Uraian
+                    else if (sec.tipe === 'UR') {
+                        html += `<div class="mt-3 space-y-4">
+                                    <div class="border-b border-black h-4 opacity-20"></div>
+                                    <div class="border-b border-black h-4 opacity-20"></div>
+                                    <div class="border-b border-black h-4 opacity-20"></div>
+                                 </div>`;
+                    }
+
+                    html += `</div>`;
+                    soalWrapper.innerHTML = html;
+                    area.appendChild(soalWrapper);
+                    globalCounter++;
+                });
+            });
+
+            document.getElementById('resultArea').classList.remove('hidden');
+            window.scrollTo({ top: document.getElementById('resultArea').offsetTop, behavior: 'smooth' });
+        }
+
+        async function downloadPDF() {
+            const btn = document.getElementById('downloadBtn');
+            btn.innerHTML = "MENYIAPKAN FILE...";
+            btn.disabled = true;
+
+            try {
+                const element = document.getElementById('documentToPrint');
+                const canvas = await html2canvas(element, { 
+                    scale: 2, 
+                    useCORS: true, 
+                    backgroundColor: "#ffffff",
+                    logging: false
+                });
+                
+                const imgData = canvas.toDataURL('image/jpeg', 0.95);
+                const pdf = new jspdf.jsPDF({
+                    orientation: 'portrait',
+                    unit: 'mm',
+                    format: [215, 330] // Ukuran F4
+                });
+                
+                const pWidth = 215;
+                const pHeight = 330;
+                const margin = 10;
+                const cWidth = pWidth - (margin * 2);
+                const cHeight = (canvas.height * cWidth) / canvas.width;
+                
+                let heightLeft = cHeight;
+                let position = margin;
+
+                pdf.addImage(imgData, 'JPEG', margin, position, cWidth, cHeight);
+                heightLeft -= (pHeight - margin * 2);
+
+                while (heightLeft > 0) {
+                    position = heightLeft - cHeight + margin;
+                    pdf.addPage();
+                    pdf.addImage(imgData, 'JPEG', margin, position, cWidth, cHeight);
+                    heightLeft -= (pHeight - margin * 2);
+                }
+
+                const topic = document.getElementById('mainTopic').value || 'Asesmen';
+                pdf.save(`Naskah_${topic.replace(/\s+/g, '_')}.pdf`);
+            } catch (e) {
+                alert("Gagal membuat PDF. Silakan coba fitur Cetak Langsung.");
+            } finally {
+                btn.innerHTML = "SIMPAN PDF (F4)";
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
